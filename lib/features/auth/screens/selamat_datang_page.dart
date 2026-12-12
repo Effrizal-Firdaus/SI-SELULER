@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'pilih_peran_page.dart';
 
 class SelamatDatangPage extends StatefulWidget {
@@ -13,7 +12,7 @@ class _SelamatDatangPageState extends State<SelamatDatangPage> {
   @override
   void initState() {
     super.initState();
-    Future<void>.delayed(const Duration(seconds: 5), () {
+    Future.delayed(const Duration(seconds: 5), () {
       if (!mounted) return;
 
       Navigator.pushReplacement(

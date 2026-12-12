@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/screens/tampilan_call_page.dart';
 
 class PermintaanBantuanPage extends StatelessWidget {
   const PermintaanBantuanPage({super.key});
@@ -25,7 +26,6 @@ class PermintaanBantuanPage extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      // ICON NOTIFIKASI
                       Container(
                         width: 78,
                         height: 78,
@@ -47,8 +47,6 @@ class PermintaanBantuanPage extends StatelessWidget {
                           size: 34,
                         ),
                       ),
-
-                      // JUDUL DAN DESKRIPSI
                       const Column(
                         children: [
                           Text(
@@ -73,8 +71,6 @@ class PermintaanBantuanPage extends StatelessWidget {
                           ),
                         ],
                       ),
-
-                      // CARD INFORMASI PENGGUNA
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
@@ -87,7 +83,6 @@ class PermintaanBantuanPage extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            // ICON PENGGUNA
                             Container(
                               width: 42,
                               height: 42,
@@ -106,7 +101,6 @@ class PermintaanBantuanPage extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 10),
-                            // INFORMASI PENGGUNA
                             const Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,21 +145,18 @@ class PermintaanBantuanPage extends StatelessWidget {
                           ],
                         ),
                       ),
-
-                      // TOMBOL TERIMA
                       SizedBox(
                         width: double.infinity,
                         height: 46,
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            // Aksi ketika relawan menerima bantuan
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Permintaan bantuan diterima!'),
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const VideoCallPage(isRelawan: true),
                               ),
                             );
-                            // TODO: Arahkan ke halaman video call
-                            // Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const VideoCallPage()));
                           },
                           icon: const Icon(Icons.phone_outlined, size: 16),
                           label: const Text(
@@ -185,14 +176,11 @@ class PermintaanBantuanPage extends StatelessWidget {
                           ),
                         ),
                       ),
-
-                      // TOMBOL TOLAK
                       SizedBox(
                         width: double.infinity,
                         height: 46,
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            // Kembali ke halaman sebelumnya
                             Navigator.maybePop(context);
                           },
                           icon: const Icon(Icons.close_rounded, size: 16),

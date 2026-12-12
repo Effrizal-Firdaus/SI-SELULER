@@ -1,8 +1,11 @@
 import 'dart:async';
-
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-
-import 'tampilan_call_page.dart' show VideoCallPage;
+import '../../auth/services/auth_service.dart';
+import '../../../shared/screens/tampilan_call_page.dart' show VideoCallPage;
+import '../../../shared/services/bahasa_app.dart';
+import '../../../shared/services/call_service.dart';
+import '../../../shared/widgets/notifikasi_atas.dart';
 
 class FindingVolunteerPage extends StatefulWidget {
   const FindingVolunteerPage({super.key});
@@ -12,23 +15,78 @@ class FindingVolunteerPage extends StatefulWidget {
 }
 
 class _FindingVolunteerPageState extends State<FindingVolunteerPage> {
-  Timer? _navigationTimer;
+  final AuthService _authService = AuthService();
+  final CallService _callService = CallService();
+
+  String? _callId;
+  StreamSubscription<DocumentSnapshot>? _callSub;
+  bool _sudahPindahLayar = false;
 
   @override
   void initState() {
     super.initState();
-    _navigationTimer = Timer(const Duration(seconds: 5), () {
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const VideoCallPage()),
+    _mulaiPencarianRelawan();
+  }
+
+  Future<void> _mulaiPencarianRelawan() async {
+    try {
+      final profil = await _authService.streamProfilUser().first;
+      final data = profil.data() as Map<String, dynamic>?;
+      final namaTunanetra = (data?['nama'] as String? ?? 'Pengguna').trim();
+
+      final idBaru = await _callService.buatPermintaanPanggilan(
+        tunanetraNama: namaTunanetra.isEmpty ? 'Pengguna' : namaTunanetra,
       );
-    });
+
+      if (!mounted) return;
+      setState(() => _callId = idBaru);
+
+      _callSub = _callService.streamPanggilan(idBaru).listen((snapshot) {
+        if (!mounted || _sudahPindahLayar || !snapshot.exists) return;
+        final callData = snapshot.data()!;
+        final status = callData['status'] as String?;
+
+        if (status == 'terhubung') {
+          _sudahPindahLayar = true;
+          final namaRelawan =
+              callData['relawanNama'] as String? ?? 'Relawan';
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => VideoCallPage(
+                isRelawan: false,
+                callId: idBaru,
+                namaLawankomunikasi: namaRelawan,
+              ),
+            ),
+          );
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      NotifikasiAtas.tampilkan(
+        context,
+        judul: BahasaApp.teks('Gagal Menghubungi', 'Connection Failed'),
+        pesan: e.toString().replaceFirst('Exception: ', ''),
+        tipe: TipeNotifikasi.error,
+      );
+      Navigator.maybePop(context);
+    }
+  }
+
+  Future<void> _batalkanPanggilan() async {
+    _sudahPindahLayar = true;
+    await _callSub?.cancel();
+    if (_callId != null) {
+      await _callService.batalkanPermintaan(_callId!);
+    }
+    if (!mounted) return;
+    Navigator.maybePop(context);
   }
 
   @override
   void dispose() {
-    _navigationTimer?.cancel();
+    _callSub?.cancel();
     super.dispose();
   }
 
@@ -60,9 +118,9 @@ class _FindingVolunteerPageState extends State<FindingVolunteerPage> {
                 ),
               ),
               const SizedBox(height: 32),
-              const Text(
-                'Mencari relawan...',
-                style: TextStyle(
+              Text(
+                BahasaApp.teks('Mencari relawan...', 'Finding a volunteer...'),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
@@ -70,11 +128,14 @@ class _FindingVolunteerPageState extends State<FindingVolunteerPage> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.0),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Text(
-                  'Kami sedang mencari relawan yang tersedia untuk membantu Anda.',
-                  style: TextStyle(
+                  BahasaApp.teks(
+                    'Permintaan bantuan Anda sudah dikirim. Menunggu relawan yang aktif menerima panggilan...',
+                    'Your assistance request has been sent. Waiting for an active volunteer to accept...',
+                  ),
+                  style: const TextStyle(
                     color: Color(0xFF94A3B8),
                     fontSize: 15,
                     height: 1.4,
@@ -95,18 +156,21 @@ class _FindingVolunteerPageState extends State<FindingVolunteerPage> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
+                    const SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
                         color: Color(0xFF3B62F6),
-                        shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Mencari relawan...',
-                      style: TextStyle(
+                    const SizedBox(width: 10),
+                    Text(
+                      BahasaApp.teks(
+                        'Menunggu respon relawan...',
+                        'Waiting for volunteer response...',
+                      ),
+                      style: const TextStyle(
                         color: Color(0xFF818CF8),
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -120,7 +184,7 @@ class _FindingVolunteerPageState extends State<FindingVolunteerPage> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.maybePop(context),
+                  onPressed: _batalkanPanggilan,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF171F2C),
                     foregroundColor: Colors.white,
@@ -133,9 +197,12 @@ class _FindingVolunteerPageState extends State<FindingVolunteerPage> {
                       ),
                     ),
                   ),
-                  child: const Text(
-                    'Batalkan Permintaan',
-                    style: TextStyle(
+                  child: Text(
+                    BahasaApp.teks(
+                      'Batalkan Permintaan',
+                      'Cancel Request',
+                    ),
+                    style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
