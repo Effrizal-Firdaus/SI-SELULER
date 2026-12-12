@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-
 import 'halaman_akun_page.dart';
 
-// Enum pengganti akun_simulasi.dart — dideklarasikan di sini
 enum PeranPengguna { membutuhkanBantuan, inginMembantu }
 
 class PilihPeranPage extends StatefulWidget {
